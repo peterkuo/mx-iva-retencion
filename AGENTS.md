@@ -22,4 +22,10 @@
 
 ## 本專案特有需求
 
-由接手 AI 依需求填入。
+- **地區分類**：**(A) 類硬法規／硬格式地區限定 App**，ISO 3166-1 alpha-2 `data-region="MX"`（Mexico）。
+- **語系政策（R127）**：`Beta` 期採雙語 `[es, en]`（首選不支援回退 `en`），`#language` 收折於「？」彈窗頂端、嚴禁置於 `<header>`；轉正摘除 `Beta` 前須補齊全 18 語 UI。
+- **法規引擎與運算基準（R130 / R132）**：
+  - `calc.js` 導出標準 `LAW_META`（`region: 'MX'`, `taxYear: '2025-2026'`, `reviewDue: '2027-01-01'`），跨過 `reviewDue` 自動顯示 `#lawReviewBanner` 低調黃條並維持開放試算。
+  - 全程採**整數 centavo** 運算（`1 MXN = 100 centavos`），嚴禁浮點數直接算金額。
+  - 涵蓋 PFAE（10% ISR，LISR Art. 106）、RESICO（1.25% ISR，LISR Art. 113-J）、Persona Moral 2/3 IVA 預扣（LIVA Art. 1-A / Art. 3 RLIVA）、8% 邊境區 IVA 與 Persona Física 0% 預扣，支援正算與 Target Net 反推。
+- **導流與分享（R053 / R110）**：純個人試算工具，`#share` 置於「？」彈窗頂端，`#moreApps` 僅置於「？」底部。

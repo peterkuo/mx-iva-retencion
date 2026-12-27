@@ -1,6 +1,14 @@
-# mx-iva-retencion
+# MX CFDI IVA & Retenciones
 
-A starter counter for iPhone, iPad, Android phones and tablets, and desktop browsers. Press + or − to count. Clear resets the value. The count is kept in memory.
+A 100% offline Mexico freelancer (Persona Física) CFDI 4.0 invoice & tax withholding calculator (`data-region="MX"`). Computes net bank deposit and required invoice subtotal when billing a Mexican company (Persona Moral) or individual (Persona Física).
+
+## Features
+
+- **Forward & Reverse modes**: Calculate `Subtotal → Net deposit` or reverse-solve `Target net → Subtotal` to the exact centavo.
+- **PFAE & RESICO regimes**: Supports PFAE / Servicios Profesionales (`10%` ISR withholding, LISR Art. 106) and RESICO (`1.25%` ISR withholding, LISR Art. 113-J) with instant side-by-side cash-flow comparison.
+- **2/3 IVA retention & Border Zone**: Automatically deducts `2/3` of transferred IVA (`10.6667%` on `16%` standard IVA, or `5.3333%` on `8%` border-zone IVA under LIVA Art. 1-A & Art. 3 RLIVA), plus shows remaining `1/3` IVA payable to SAT.
+- **Persona Física option**: Collapsible fiscal options allow switching receptor to Persona Física (`0%` withholdings) and adding an optional service description for A4 printing.
+- **Offline & A4 Print**: Pure integer-centavo math, bilingual Spanish (`es`) and English (`en`) UI during Beta, copyable CFDI summary, and clean A4 print layout.
 
 ## Page views
 
@@ -8,21 +16,9 @@ On the official site, [GoatCounter](https://www.goatcounter.com/help/privacy) co
 
 ## Updates and offline use
 
-Browser tabs check for a new release each time you open or reload the page. An installed app keeps a separate copy. Use **? → Check for updates and install** in the installed app to upgrade it. If you have work in progress, reopen the app after finishing. Both modes can use their last complete copy offline. Clearing site data can remove cached versions.
-
-To keep a version, download its offline HTML before updating. The saved file stays on that version even when connected to the internet. Keep the old file and download a new copy after updating the website.
+Browser tabs check for a new release each time you open or reload the page. An installed app keeps a separate copy. Use **? → Check for updates and install** in the installed app to upgrade it. Both modes can use their last complete copy offline.
 
 With the page focused, use Ctrl+S, ⌘S or **? → Download offline HTML**. Open the saved file in a browser with JavaScript enabled. Download it again for updates.
-
-For iPhone and iPad, use Safari’s Share menu and Add to Home Screen. For Android phones and tablets, open Chrome’s menu and choose Install or Add to Home screen. Launch once online to cache the app.
-
-Automatic uses the browser’s primary language or English if unsupported. Choose from 18 languages. Only the language preference is saved locally.
-
-## Version history
-
-Open Help (?) and expand **Version history** while online. The three most recent older releases appear first. Choose **Open** to try a fixed version in a separate tab or **Download** to keep its standalone HTML. Each release has separate preferences. Your current tab and installed version stay in place.
-
-On an authorized release, `node tools/publish.mjs` archives the previous published build and keeps the preview number. Verify the previous deployment first. To backfill a reviewed release, run `node tools/history.mjs <full-commit-id>` with its confirmed Git ID on the history of `origin/main`. Check the resulting `history/index.json`, matching HTML, license and isolated storage. Exclude unsafe versions in `tools/blocked-versions.json` and remove their files and index entries.
 
 ## Development
 
@@ -33,10 +29,6 @@ node tools/prepare-preview.mjs
 node --test tools/verify.mjs
 node tools/preview.mjs
 ```
-
-Check that origin/main reflects the last push. The first preview uses v001. Changes after a release use its next number. Starting the preview server also prepares the version and offline build. Repeat the preparation command after edits to regenerate the download without advancing the number. An unchanged published checkout keeps its original version.
-
-Open [the preview](http://127.0.0.1:4173/). A different port can be passed as the last argument. After release authorization, use `node tools/publish.mjs` on clean main with the confirmed origin. Fill all 18 localized display names in `tools/directory-names.json` before publishing. Both Chinese entries need Chinese text. The initial test skips an entirely blank map. The publisher always checks the names before archiving or pushing and verifies the preview number against the remote. The publisher uses the sibling webapp-kit and webApps checkouts and authenticated GitHub CLI to verify the public deployment and update the shared directory. Retry the same command after fixing a failed sync. Check the live UI separately.
 
 ## Author and license
 

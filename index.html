@@ -1,15 +1,15 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-region="MX">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="author" content="TaiOne">
-  <meta name="theme-color" content="#f5f3ec">
-  <meta name="description" content="mx-iva-retencion — a simple offline counter for phones, tablets and desktops.">
+  <meta name="theme-color" content="#f6f4ee">
+  <meta name="description" content="Mexico freelancer CFDI 4.0 invoice calculator: +16% IVA minus 2/3 IVA retention (10.6667%) and ISR retention (10% PFAE or 1.25% RESICO) net deposit. 100% offline.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="mx-iva-retencion">
-  <meta property="og:description" content="mx-iva-retencion — a simple offline counter for phones, tablets and desktops.">
-  <title>mx-iva-retencion</title>
+  <meta property="og:title" content="MX CFDI IVA &amp; Retenciones">
+  <meta property="og:description" content="Calculate Mexico freelancer CFDI 4.0 net deposit (+16% IVA, −2/3 IVA retention, −10% PFAE or −1.25% RESICO ISR retention) offline.">
+  <title>MX CFDI IVA &amp; Retenciones</title>
   <!-- web:head -->
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/app-192.png">
@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="./style.css">
   <script defer src="./version.js"></script>
   <script defer src="./locales.js"></script>
+  <script defer src="./calc.js"></script>
   <script defer src="./app.js"></script>
   <script defer src="./site.js"></script>
   <script defer src="./download.js"></script>
@@ -25,28 +26,225 @@
 </head>
 <body>
   <main>
-    <header>
-      <strong dir="ltr">mx-iva-retencion</strong>
-      <small id="version" dir="ltr"></small>
-      <button id="help" aria-label="Help" aria-haspopup="dialog">?</button>
+    <header class="topbar">
+      <div class="brand">
+        <div class="title-row">
+          <strong id="appTitle" data-text="appTitle">MX CFDI IVA &amp; Retenciones</strong>
+          <span class="region-badge" data-text="regionBadge">MX Only</span>
+        </div>
+        <span class="ver-wrap" dir="ltr">
+          <small id="version"></small>
+          <small class="beta-tag">· Beta by TaiOne</small>
+        </span>
+      </div>
+      <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
     </header>
-    <output id="value" dir="ltr">0</output>
-    <section dir="ltr">
-      <button id="subtract" aria-label="−1">−</button>
-      <button id="add" aria-label="+1">+</button>
-    </section>
-    <button id="reset" data-text="clear">Clear</button>
+
+    <div id="lawReviewBanner" class="law-banner" role="status" hidden>
+      <svg class="inline-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4m0 4h.01M10.3 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.7 3.86a2 2 0 0 0-3.4 0Z"/></svg>
+      <span data-text="lawReviewBanner"></span>
+    </div>
+
+    <nav class="tabs" role="tablist" aria-label="Views">
+      <button id="tabCalc" type="button" role="tab" aria-selected="true" aria-controls="panelCalc" data-text="tabCalc">Calculator</button>
+      <button id="tabCfdi" type="button" role="tab" aria-selected="false" aria-controls="panelCfdi" data-text="tabCfdi">CFDI Breakdown</button>
+    </nav>
+
+    <div class="workspace">
+      <section id="panelCalc" class="panel panel-calc is-active" aria-labelledby="tabCalc">
+        <div class="card mobile-summary" aria-live="polite">
+          <div class="ms-main">
+            <span id="mHeroLabel" class="ms-label" data-text="mobileNetLabel">Net deposit</span>
+            <strong id="mHeroVal" class="ms-val num" dir="ltr">$9,533.33</strong>
+          </div>
+          <div class="ms-sub num" dir="ltr">
+            <span><small data-text="mobileSubLabel">Subtotal</small> <strong id="mSubVal">$10,000.00</strong></span>
+            <span><small data-text="mobileRetLabel">Retentions</small> <strong id="mRetVal" class="ret-text">−$2,066.67</strong></span>
+          </div>
+          <button id="mCopyBtn" type="button" class="ms-copy" aria-label="Copy breakdown">
+            <svg class="inline-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          </button>
+        </div>
+
+        <div class="card controls-card">
+          <div class="field">
+            <span class="label" data-text="dirLabel">Calculation mode</span>
+            <div class="seg-2" role="group">
+              <button id="dirSubtotal" type="button" class="seg-btn" aria-pressed="true" data-text="dirSubtotal">Subtotal → Net deposit</button>
+              <button id="dirNet" type="button" class="seg-btn" aria-pressed="false" data-text="dirNet">Target net → Subtotal</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="label" data-text="regimeLabel">Freelancer tax regime (Persona Física)</span>
+            <div class="seg-2" role="group">
+              <button id="regPfae" type="button" class="seg-card" aria-pressed="true">
+                <strong data-text="regimePfae">PFAE / Prof. Services</strong>
+                <small data-text="regimePfaeSub">10% ISR retention</small>
+              </button>
+              <button id="regResico" type="button" class="seg-card" aria-pressed="false">
+                <strong data-text="regimeResico">RESICO</strong>
+                <small data-text="regimeResicoSub">1.25% ISR retention</small>
+              </button>
+            </div>
+          </div>
+
+          <div class="field">
+            <div class="label-row">
+              <label for="amountInput" id="amountLabel" class="label" data-text="amountLabelSubtotal">Subtotal / Fees (MXN)</label>
+              <small class="muted-tag" data-text="amountHint">MXN · 100% local</small>
+            </div>
+            <div class="stepper">
+              <button id="amountDown" type="button" class="step-btn" aria-label="−1,000 MXN" dir="ltr">−1k</button>
+              <div class="currency-wrap">
+                <span class="currency-prefix" dir="ltr">$</span>
+                <input id="amountInput" type="number" size="1" inputmode="decimal" min="0" max="1000000000" step="0.01" value="10000" dir="ltr">
+              </div>
+              <button id="amountUp" type="button" class="step-btn" aria-label="+1,000 MXN" dir="ltr">+1k</button>
+            </div>
+            <div class="preset-row" role="group" aria-label="Quick amounts">
+              <button id="preset5k" type="button" class="preset-btn" data-preset="5000" dir="ltr">$5k</button>
+              <button id="preset10k" type="button" class="preset-btn" data-preset="10000" dir="ltr">$10k</button>
+              <button id="preset25k" type="button" class="preset-btn" data-preset="25000" dir="ltr">$25k</button>
+              <button id="preset50k" type="button" class="preset-btn" data-preset="50000" dir="ltr">$50k</button>
+              <button id="preset100k" type="button" class="preset-btn" data-preset="100000" dir="ltr">$100k</button>
+            </div>
+          </div>
+
+          <details id="fiscalOptions" class="fiscal-options">
+            <summary data-text="optionsSummary">Fiscal &amp; receipt options (optional)</summary>
+            <div class="fiscal-body">
+              <div class="field">
+                <span class="label" data-text="clientTypeLabel">Client (Receptor)</span>
+                <div class="seg-2" role="group">
+                  <button id="clientMoral" type="button" class="seg-btn" aria-pressed="true" data-text="clientMoral">Persona Moral</button>
+                  <button id="clientFisica" type="button" class="seg-btn" aria-pressed="false" data-text="clientFisica">Persona Física</button>
+                </div>
+              </div>
+              <div class="field">
+                <span class="label" data-text="ivaRateLabel">IVA rate</span>
+                <div class="seg-2" role="group">
+                  <button id="iva16" type="button" class="seg-btn" aria-pressed="true" data-text="iva16">16% Standard IVA</button>
+                  <button id="iva8" type="button" class="seg-btn" aria-pressed="false" data-text="iva8">8% Border Zone</button>
+                </div>
+              </div>
+              <label class="field">
+                <span class="label" data-text="conceptLabel">Service description for print (optional)</span>
+                <input id="conceptInput" type="text" size="1" maxlength="120" autocomplete="off" placeholder="e.g. Software consulting &amp; UI design">
+              </label>
+            </div>
+          </details>
+
+          <div class="action-row">
+            <button id="exampleBtn" type="button" class="btn-secondary" data-text="loadExample">Load example</button>
+            <button id="resetBtn" type="button" class="btn-ghost" data-text="reset">Reset</button>
+          </div>
+          <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+        </div>
+      </section>
+
+      <section id="panelCfdi" class="panel panel-cfdi" aria-labelledby="tabCfdi">
+        <article id="cfdiSheet" class="card cfdi-sheet" aria-live="polite">
+          <div class="hero-block">
+            <div class="hero-head">
+              <span id="heroLabel" class="label" data-text="heroLabelSubtotal">Net bank deposit</span>
+              <span id="statusPill" class="status-pill">PFAE · 10% ISR + 2/3 IVA</span>
+            </div>
+            <div class="hero-metric">
+              <output id="heroOutput" dir="ltr">$9,533.33 MXN</output>
+            </div>
+            <p id="heroSub" class="sub-metric" dir="ltr"></p>
+            <p id="roundingNote" class="rounding-note" hidden></p>
+          </div>
+
+          <div class="doc-head">
+            <div>
+              <h2 id="cfdiTitle" class="doc-title" data-text="cfdiTitle">CFDI 4.0 Breakdown</h2>
+              <p class="doc-sub" data-text="cfdiSubtitle">SAT Mexico · Honorarios / Servicios Profesionales</p>
+            </div>
+            <span class="doc-badge" dir="ltr" data-text="cfdiBadge">MXN</span>
+          </div>
+
+          <div id="docConceptRow" class="doc-meta-row" hidden>
+            <strong id="docConceptVal"></strong>
+            <span id="docDateVal" class="num" dir="ltr"></span>
+          </div>
+
+          <dl class="cfdi-rows num">
+            <div class="cfdi-row">
+              <dt data-text="rowSubtotal">Subtotal (Base)</dt>
+              <dd id="valSubtotal" dir="ltr">$10,000.00</dd>
+            </div>
+            <div class="cfdi-row is-add">
+              <dt id="lblIva">+ IVA Trasladado (16%)</dt>
+              <dd id="valIva" dir="ltr">+$1,600.00</dd>
+            </div>
+            <div class="cfdi-row is-mid">
+              <dt data-text="rowGross">= Gross Total (Importe)</dt>
+              <dd id="valGross" dir="ltr">$11,600.00</dd>
+            </div>
+            <div id="rowRetIsrWrap" class="cfdi-row is-sub">
+              <dt id="lblRetIsr">− Retención ISR (10%)</dt>
+              <dd id="valRetIsr" dir="ltr">−$1,000.00</dd>
+            </div>
+            <div id="rowRetIvaWrap" class="cfdi-row is-sub">
+              <dt id="lblRetIva">− Retención IVA (2/3 of IVA · 10.6667%)</dt>
+              <dd id="valRetIva" dir="ltr">−$1,066.67</dd>
+            </div>
+            <div class="cfdi-row is-total">
+              <dt data-text="rowNet">= Net Deposit (Total CFDI)</dt>
+              <dd id="valNet" dir="ltr">$9,533.33</dd>
+            </div>
+          </dl>
+
+          <div class="insight-box">
+            <p class="insight-title" data-text="satInsightTitle">SAT IVA cash-flow note</p>
+            <p id="satInsightText" class="insight-body"></p>
+            <p id="compareText" class="insight-compare"></p>
+          </div>
+        </article>
+
+        <div class="cfdi-actions">
+          <button id="copySummary" type="button" class="btn-primary">
+            <svg class="inline-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            <span data-text="copySummary">Copy breakdown</span>
+          </button>
+          <button id="printBtn" type="button" class="btn-secondary">
+            <svg class="inline-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+            <span data-text="printReceipt">Print / A4 PDF</span>
+          </button>
+        </div>
+
+        <p id="disclaimerCfdi" class="disclaimer cfdi-disclaimer" data-text="disclaimerShort"></p>
+      </section>
+    </div>
   </main>
+
   <dialog aria-labelledby="guide">
-    <form method="dialog">
-      <h2 id="guide" data-text="help">Help</h2>
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help &amp; SAT Rules</h2>
       <button id="close" aria-label="Close">×</button>
     </form>
-    <div class="lang-row">
-      <label for="language" data-text="language">Language</label>
-      <select id="language" aria-label="Language"></select>
+
+    <div class="dialog-controls">
+      <div class="lang-row">
+        <label for="language" class="sr-only" data-text="language">Language</label>
+        <select id="language" aria-label="Language"></select>
+      </div>
+      <button id="share" type="button" class="btn-secondary" data-text="share">Share</button>
     </div>
-    <button id="share" type="button" data-text="share">Share</button>
+
+    <section class="help-section">
+      <h3 id="rulesHeading" data-text="rulesHeading">Mexico SAT 2025–2026 Legal Basis</h3>
+      <p data-text="rulesNote1"></p>
+      <p data-text="rulesNote2"></p>
+    </section>
+
+    <section class="help-section">
+      <h3 id="regionHeading" data-text="regionHeading">Applicable Region &amp; Disclaimer</h3>
+      <p data-text="regionNotice"></p>
+    </section>
+
     <!-- web:install -->
     <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
     <p data-text="browserUpdates"></p>
@@ -68,6 +266,7 @@
     <h3>Android</h3>
     <p data-text="installAndroid"></p>
     <!-- /web:install -->
+
     <footer>
       <p data-text="author"></p>
       <div class="footer-links">
@@ -77,6 +276,10 @@
       </div>
     </footer>
   </dialog>
-  <div id="toast" popover="manual" role="status" aria-live="polite"></div>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="undoBtn" type="button" class="toast-undo" hidden data-text="undo">Undo</button>
+  </div>
 </body>
 </html>

@@ -1,7 +1,7 @@
 # mx-iva-retencion 專案知識庫
 
-> 最後壓縮日期：待初次整理
-> 本檔為 `mx-iva-retencion` 專案專屬知識（純標準 Markdown、隨專案 Git 保存，換任何 AI 皆可無痛接手；壓縮後建議 ≤ 150 行，不抄錄全域共通規範）。完整規則見 `../webapp-kit/docs/KNOWLEDGE.md`。
+> 最後壓縮日期：2026-12-28
+> 本檔為 `mx-iva-retencion` 專案專屬知識（純標準 Markdown、隨專案 Git 保存，換任何 AI 皆可無痛接手；壓縮後維持 ≤ 150 行）。完整規則見 `../webapp-kit/docs/KNOWLEDGE.md`。
 
 ## ⚠️ 待裁決衝突／待確認是否過時
 
@@ -12,31 +12,35 @@
 > 僅在使用者明確拍板後才可增修或廢止；壓縮時不得自動刪除或改寫。任何 AI 接手前必先完整閱讀此區。
 
 ### 專案願景與「為什麼要做」
-- （用一句話寫明本專案的核心價值與存在理由）
+- 讓墨西哥自由業（Persona Física: PFAE / RESICO）開立 CFDI 4.0 服務發票給墨西哥企業（Persona Moral）時，1 秒看懂「+16% IVA 減 2/3 IVA 預扣（10.6667%）再減 ISR 預扣（10% 或 1.25%）」後的實際入帳金額，或從目標實領金額精確反推應開 Subtotal，完全離線零上傳。
 
 ### 🏛️ 不可動憲法原則
-- （待本專案確立不可妥協的核心原則後補入）
+- 屬 **(A) 類硬法規地區限定 App（`data-region="MX"`）**：所有金額運算必採整數 centavo（`1 MXN = 100 centavos`），嚴禁浮點尾差。
+- 必備 `LAW_META` 與 `reviewDue` 跨年度低調黃條（維持開放試算）及雙錨點免責三要素（`#disclaimerShort` 與「？」彈窗內）。
+- 守住無印極簡品味（`TASTE.md`）與 `R127`/`R110`/`R053`：`<header>` 不放 `#language`，`#share` 與 `#moreApps` 收進「？」彈窗內。
 
 ### 🗣️ 真人關鍵原話摘錄（原汁原味保留，公開專案不含個資）
-- （範例：`YYYY-MM-DD`：「使用者針對產品定位、品味或底線的原話」）
+- `2026-12-27`：「真人比評審團更貴。減少真人的介入」（出廠前必先在 AI 內部完成硬防線全綠 ⇄ 獨立唯讀評審團 2.1 ≥ 90 分閉環）。
 
 ## 💡 第二層：給人看的技術真相與決策依據（消滅 AI 黑盒）
 
-> 專門用白話記錄「AI 知道、但真人未必清楚」的平台限制、隱藏假設、技術取捨代價與未來升級選項，供使用者隨時據以下決定。
-
-- （範例：`YYYY-MM-DD`｜平台限制／取捨主題｜白話說明影響與代價｜未來可選方案）
+- `2026-12-28`｜2/3 IVA 預扣四捨五入基準｜實務上 `16% * 2/3 = 10.6666...%` 是循環小數，本工具以 `Math.round(ivaCents * 2 / 3)` 計算預扣，確保 `subtotal + iva === gross` 與 `gross - retIsr - retIva === net` 嚴格守恆；若與特定 PAC 系統（採用 4 位截斷小數 `0.106667`）在大額上差 1 centavo，屬四捨五入進位定義差異。
+- `2026-12-28`｜Target Net 反推偶發 1 centavo 跳階｜因發票金額皆須為整數 centavo，當乘數（如 PFAE `0.953333...`）略小於 1 時，少數實領淨額可能有最接近但差 ±1 centavo 的 Subtotal；程式採 ±5 centavo 區間搜尋並自動顯示 `#roundingNote` 揭露實際入帳金額。
+- `2026-12-28`｜Beta 期雙語豁免｜本版依 `(A)` 類規則僅實作 `[es, en]`（其餘語系回退 `en`），摘除 `Beta` 轉正前必須補齊全 18 語系 UI 字典。
 
 ## ⭐ 第三層：核心決策與踩坑解法（按重要度排序）
 
 ### 關鍵決策（為何這樣做）
-- （範例：`YYYY-MM-DD`｜主題｜結論與理由｜捨棄方案）
+- `2026-12-28`｜將「Persona Física（0% 預扣）」、「8% 邊境區 IVA」與「列印 Concepto」收進折疊 `<details id="fiscalOptions">`｜80% 墨西哥自由業情境為「16% IVA 開給 Persona Moral」，預設直顯該口徑並同時顯示 PFAE vs RESICO 現金流差額對照，低頻例外不干擾首屏。
+- `2026-12-28`｜`#toast` 改固定頂部安全區（R137）｜避免「複製」或「重設／復原」Toast 在手機 `390×844` 遮住底部操作按鈕。
 
 ### 踩坑與解法（防重踩）
-- （範例：`YYYY-MM-DD`｜現象｜根因與解法｜選填單向提煉標籤 `[promote:family]` 或 `[promote:global]`）
+- `2026-12-28`｜CSS `.card` 與 `.mobile-summary` 同權重層疊覆蓋｜`.card { display: grid; }` 寫在 `.mobile-summary` 與 `@media (min-width: 960px) { .mobile-summary { display: none; } }` 後方時，會同時破壞手機橫向 flex 摘要列與桌機隱藏規則；解法是將基礎 `.card` 置於變體與媒體查詢之前。`[promote:global]`
+- `2026-12-28`｜反推上限 `MAX_CENTAVOS` 邊界 `approxSub > hi` 導致空迴圈 `null` 崩潰｜當 `netMultiplier < 1` 且輸入最大值時 `targetNet / m > MAX_CENTAVOS`，`lo = approxSub - 5 > hi` 使迴圈不執行；解法是先 `clampCentavos(Math.round(...), MAX_CENTAVOS)` 再展開搜尋窗。`[promote:family]`
 
 ### 🚫 故意不做／已否決方案（Anti-Patterns）
-- （範例：`YYYY-MM-DD`｜刻意不做／已否決的做法｜一句原因，防止後續 AI 重複提議或重踩）
+- `2026-12-28`｜不內建 RFC / 銀行帳號 / PAC 金鑰或 XML 產生器｜維持純計算器隱私底線（零個資、零上傳、不取代正式 PAC 軟體）。
 
 ## 📥 第四層：近期討論收件區（待壓縮）
 
-> 日常討論拍板、解坑、換題、收尾或點名記錄時自動追加於此；滿 10 則、超過 180 行、滿 30 天或里程碑完成時壓縮上移並清空。跨案有價值者加 `[promote:family]` 或 `[promote:global]` 供 `knowledge-check.mjs` 自動彙總。
+（已壓縮彙整至前三層）
