@@ -45,3 +45,11 @@
 - 摘除 `Beta` 轉正前須補齊全 18 語系 UI 與 `PERSONA-QA` 黑盒驗收。
 - `LAW_META.reviewDue` 設為 `2027-01-01`（若需檢核跨年新公告請更新 `calc.js` 常數與 `locales.js` 條文說明）。
 - 正式站發布後（由 GH 發布員執行建倉、推送與啟用 Pages），補測實機 iOS Safari / Android Chrome 主畫面安裝與 GoatCounter `/mx-iva-retencion/` 計數。
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-28T01:11:57.320Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/mx-iva-retencion（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/mx-iva-retencion/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs mx-iva-retencion --sync --queue` 投遞至 `webApps` 待合批收錄。
