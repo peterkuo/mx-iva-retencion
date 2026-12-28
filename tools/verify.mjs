@@ -89,7 +89,9 @@ test('LAW_META constants, reviewDue UTC check, and CFDI centavo calculation accu
   assert.equal(zero.subtotalCents, 0);
   assert.equal(zero.netDepositCents, 0);
   const maxRev = calc.computeReverseFromNet(calc.MAX_CENTAVOS, { regime: 'pfae', clientType: 'moral', ivaRate: 16 });
-  assert.equal(maxRev.subtotalCents, calc.MAX_CENTAVOS);
+  assert.equal(maxRev.error, 'cap');
+  assert.equal(maxRev.subtotalCents, undefined);
+  assert.equal(maxRev.maxNetCents, 95333333333);
   assert.equal(calc.toCentavos('-500'), 0);
   assert.equal(calc.toCentavos('abc', 12345), 12345);
 });
@@ -425,5 +427,27 @@ test('interactive controls with ids in index.html are wired in scripts', () => {
     const escaped = id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const wired = new RegExp(`(['"\`#])${escaped}\\b`).test(scripts);
     assert.ok(wired, `Orphan <${tag} id="${id}"> in index.html is never referenced by any script`);
+  }
+});
+
+test('target deposit ceiling and alternate regime are separate', () => {
+  for (const [ivaRate,limit] of [[16,95333333333],[8,92666666667]]) {
+    const cfg = {direction:'net',clientType:'moral',regime:'pfae',ivaRate};
+    for (const amountCents of [0,limit-1,limit]) {
+      const {result} = calc.evaluateCfdi({...cfg,amountCents});
+      assert.equal(calc.computeForward(result.subtotalCents,cfg).netDepositCents,amountCents);
+    }
+    for (const amountCents of [limit+1,1e11]) {
+      const {result} = calc.evaluateCfdi({...cfg,amountCents});
+      assert.equal(result.error,'cap');
+      assert.equal(result.maxNetCents,limit);
+      assert.equal(result.subtotalCents,undefined);
+      const alt = calc.evaluateCfdi({...cfg,regime:'resico',amountCents});
+      assert.ok(Math.abs(alt.result.diffCents)<=1);
+      assert.equal(alt.comparison.error,'cap');
+      assert.equal(alt.subtotalDifferenceCents,null);
+      const personal = calc.evaluateCfdi({...cfg,clientType:'fisica',amountCents});
+      assert.ok(Math.abs(personal.result.diffCents)<=1);
+    }
   }
 });

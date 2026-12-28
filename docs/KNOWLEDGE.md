@@ -44,3 +44,11 @@
 ## 📥 第四層：近期討論收件區（待壓縮）
 
 （已壓縮彙整至前三層）
+
+## v002 反推
+
+工具小計上限十億 MXN，正推可達上限隨稅制、IVA 與客戶而異。主方案不可達時停列及停印。比較方案單獨判斷，不能把超限差額說成分位誤差。未改稅表。
+
+```knowledge-links
+{"app":"mx-iva-retencion","domain":"財務／稅務／法規試算","secondary":["稅務"],"families":["docs/KNOWLEDGE-CALC-FINANCE.md"],"links":[]}
+```

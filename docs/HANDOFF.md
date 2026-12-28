@@ -53,3 +53,7 @@
 - **正式網址**：https://peterkuo.github.io/mx-iva-retencion/
 - **發布版號**：v001
 - **公關佇列**：已透過 `publish-app.mjs mx-iva-retencion --sync --queue` 投遞至 `webApps` 待合批收錄。
+
+## v002 反推上限
+
+PFAE、公司、16% 的最高實收 953,333,333.33。超一分阻斷，另驗 RESICO 比較與自然人。見 tools/verify.mjs。

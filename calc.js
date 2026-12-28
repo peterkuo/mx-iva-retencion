@@ -106,6 +106,8 @@ function computeReverseFromNet(targetNetCentsInput, options = {}) {
   const ivaRate = Number(options.ivaRate) === 8 ? 8 : 16;
   const isMoral = clientType === 'moral';
 
+  const maxNetCents = computeForward(MAX_CENTAVOS, options).netDepositCents;
+  if (targetNetCents > maxNetCents) return {error:'cap', targetNetCents, maxNetCents, exactMatch:false};
   if (targetNetCents === 0) {
     return {
       ...computeForward(0, { regime, clientType, ivaRate }),
@@ -158,6 +160,7 @@ function evaluateCfdi(input = {}) {
         diffCents: 0
       };
 
+  if (active.error) return {config, result:active, comparison:null};
   const altRegime = config.regime === 'pfae' ? 'resico' : 'pfae';
   const comparison = config.direction === 'net'
     ? computeReverseFromNet(config.amountCents, { ...config, regime: altRegime })
@@ -167,8 +170,8 @@ function evaluateCfdi(input = {}) {
     config,
     result: active,
     comparison,
-    netDifferenceCents: active.netDepositCents - comparison.netDepositCents,
-    subtotalDifferenceCents: active.subtotalCents - comparison.subtotalCents
+    netDifferenceCents: comparison.error ? null : active.netDepositCents - comparison.netDepositCents,
+    subtotalDifferenceCents: comparison.error ? null : active.subtotalCents - comparison.subtotalCents
   };
 }
 

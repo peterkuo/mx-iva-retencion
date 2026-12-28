@@ -211,6 +211,7 @@ function setTab(tab) {
 el('tabCalc').onclick = () => setTab('calc');
 el('tabCfdi').onclick = () => setTab('cfdi');
 
+let invalidAmount = null;
 function render() {
   const t = messages[currentLang()];
   const evaluation = evaluateCfdi(state);
@@ -235,7 +236,7 @@ function render() {
 
   const amountEl = el('amountInput');
   if (document.activeElement !== amountEl) {
-    amountEl.value = formatInputMxn(state.amountCents);
+    amountEl.value = invalidAmount ?? formatInputMxn(state.amountCents);
   }
   const conceptEl = el('conceptInput');
   if (document.activeElement !== conceptEl && conceptEl.value !== state.concept) {
@@ -247,6 +248,22 @@ function render() {
     btn.setAttribute('aria-pressed', String(state.amountCents === presetCents));
   }
 
+  const blocked = invalidAmount !== null || Boolean(r.error);
+  el('amountError').hidden = !blocked;
+  el('copySummary').disabled = el('printBtn').disabled = blocked;
+  amountEl.setAttribute('aria-invalid', String(blocked));
+  if (blocked) {
+    const reason = invalidAmount !== null ? t.amountError : fillTokens(t.capError, {max:formatMxn(r.maxNetCents)});
+    el('amountError').textContent = el('heroSub').textContent = reason;
+    for (const id of ['heroOutput','mHeroVal','mSubVal','mRetVal','valSubtotal','valIva','valGross',
+      'valRetIsr','valRetIva','valNet','statusPill','satInsightText','heroLabel','mHeroLabel']) el(id).textContent = '—';
+    for (const id of ['roundingNote','compareText']) {
+      el(id).textContent = '';
+      el(id).hidden = true;
+    }
+    return;
+  }
+  el('amountError').textContent = '';
   // Mobile sticky summary
   el('mHeroLabel').textContent = state.direction === 'net' ? t.heroLabelNet : t.mobileNetLabel;
   el('mHeroVal').textContent = formatMxn(state.direction === 'net' ? r.subtotalCents : r.netDepositCents);
@@ -328,6 +345,10 @@ function render() {
   } else {
     cmpEl.hidden = false;
     if (state.direction === 'net') {
+      if (cmp.error) {
+        cmpEl.textContent = fillTokens(t.otherCap, {max:formatMxn(cmp.maxNetCents)});
+        return;
+      }
       const diffAbs = Math.abs(evaluation.subtotalDifferenceCents);
       cmpEl.textContent = fillTokens(
         r.regime === 'pfae' ? t.compareNetPfaeToResico : t.compareNetResicoToPfae,
@@ -344,6 +365,7 @@ function render() {
 }
 
 function updateState(patch, save = true) {
+  if (Object.hasOwn(patch,'amountCents')) invalidAmount = patch.invalidAmount ?? null;
   state = normalizeConfig({ ...state, ...patch });
   if (save) saveState();
   render();
@@ -360,12 +382,19 @@ el('iva8').onclick = () => updateState({ ivaRate: 8 });
 
 el('amountInput').oninput = e => {
   const val = e.target.value;
-  const cents = val === '' ? 0 : toCentavos(val, 0);
+  const match = /^(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:[.][0-9]{1,2})?$/.test(val);
+  const [whole, fraction = ''] = val.replaceAll(',', '').split('.');
+  const cents = Number(whole) * 100 + Number(fraction.padEnd(2,'0'));
+  if (!match || cents > MAX_CENTAVOS) {
+    invalidAmount = val;
+    render();
+    return;
+  }
   updateState({ amountCents: cents });
 };
 
 el('amountInput').onblur = () => {
-  el('amountInput').value = formatInputMxn(state.amountCents);
+  el('amountInput').value = invalidAmount ?? formatInputMxn(state.amountCents);
 };
 
 el('conceptInput').oninput = e => {
@@ -375,13 +404,13 @@ el('conceptInput').oninput = e => {
 el('amountDown').onclick = () => {
   const next = clampCentavos(state.amountCents - 100_000, 0);
   updateState({ amountCents: next });
-  el('amountInput').value = formatInputMxn(state.amountCents);
+  el('amountInput').value = invalidAmount ?? formatInputMxn(state.amountCents);
 };
 
 el('amountUp').onclick = () => {
   const next = clampCentavos(state.amountCents + 100_000, MAX_CENTAVOS);
   updateState({ amountCents: next });
-  el('amountInput').value = formatInputMxn(state.amountCents);
+  el('amountInput').value = invalidAmount ?? formatInputMxn(state.amountCents);
 };
 
 for (const id of ['preset5k', 'preset10k', 'preset25k', 'preset50k', 'preset100k']) {
@@ -389,21 +418,21 @@ for (const id of ['preset5k', 'preset10k', 'preset25k', 'preset50k', 'preset100k
   btn.onclick = () => {
     const cents = Number(btn.dataset.preset) * 100;
     updateState({ amountCents: cents });
-    el('amountInput').value = formatInputMxn(state.amountCents);
+    el('amountInput').value = invalidAmount ?? formatInputMxn(state.amountCents);
   };
 }
 
 el('exampleBtn').onclick = () => {
   const t = messages[currentLang()];
-  lastUndoSnapshot = { ...state };
+  lastUndoSnapshot = { ...state, invalidAmount };
   updateState({ ...DEFAULT_STATE });
-  el('amountInput').value = formatInputMxn(state.amountCents);
+  el('amountInput').value = invalidAmount ?? formatInputMxn(state.amountCents);
   showToast(t.exampleLoaded, { canUndo: true, durationMs: 3200 });
 };
 
 el('resetBtn').onclick = () => {
   const t = messages[currentLang()];
-  lastUndoSnapshot = { ...state };
+  lastUndoSnapshot = { ...state, invalidAmount };
   updateState({ ...DEFAULT_STATE, amountCents: 0, concept: '' });
   el('amountInput').value = '0';
   showToast(t.resetDone, { canUndo: true, durationMs: 3200 });
@@ -414,7 +443,7 @@ undoBtn.onclick = () => {
   const snap = lastUndoSnapshot;
   lastUndoSnapshot = null;
   updateState(snap);
-  el('amountInput').value = formatInputMxn(state.amountCents);
+  el('amountInput').value = invalidAmount ?? formatInputMxn(state.amountCents);
   toast.classList.remove('show');
   if (typeof toast.hidePopover === 'function') {
     try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
