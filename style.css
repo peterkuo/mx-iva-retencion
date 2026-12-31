@@ -34,9 +34,7 @@
 * { box-sizing: border-box; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-@media screen {
-  [hidden] { display: none !important; }
-}
+[hidden] { display: none !important; }
 
 body {
   margin: 0;
@@ -730,8 +728,8 @@ footer { border-top: 1px solid var(--line); margin-top: 1.2rem; padding-top: 1re
 #toast:popover-open, #toast.show { display: flex; }
 .toast-undo {
   min-width: auto;
-  min-height: 36px;
-  padding: 4px 10px;
+  min-height: 44px;
+  padding: 4px 12px;
   border-radius: 999px;
   background: var(--surface);
   color: var(--ink);

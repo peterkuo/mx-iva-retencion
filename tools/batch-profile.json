@@ -1,0 +1,54 @@
+{
+  "version": "1.0.0",
+  "sourceVersion": "calculator-kit-1.1.0",
+  "shared": [
+    "calc-kit.js",
+    "tools/calculator-kit/calc-kit.css",
+    "tools/calculator-kit/runtime/json-schema-check.mjs",
+    "tools/calculator-kit/runtime/numeric.mjs",
+    "tools/calculator-kit/runtime/calendar.mjs",
+    "tools/calculator-kit/runtime/guardrails.mjs",
+    "tools/calculator-kit/runtime/primitives.mjs",
+    "tools/calculator-kit/runtime/validate.mjs",
+    "tools/calculator-kit/runtime/engine.mjs",
+    "tools/calculator-kit/runtime/runtime-ui.mjs"
+  ],
+  "artifacts": [
+    "calc-descriptor.js",
+    "tools/calculator-kit/descriptor.json",
+    "tools/calculator-kit/calculator-kit.lock.json",
+    "tools/oracles/index.json"
+  ],
+  "checks": {
+    "amountInput": {
+      "kind": "amount",
+      "basis": "MX-CFDI-AMOUNT-001: Non-negative MXN up to 1,000,000,000.00 with 2 decimal places (centavos)",
+      "regional": true
+    },
+    "amountField": {
+      "kind": "field",
+      "basis": "MX-CFDI-FIELD-001: Invalid centavo input retracts net deposit and recovers cleanly",
+      "regional": true
+    },
+    "maxSubtotalBoundary": {
+      "kind": "boundary",
+      "basis": "MX-CFDI-CAP-1B: 1,000,000,000.00 MXN subtotal cap",
+      "regional": true
+    },
+    "nestedRoundingBoundary": {
+      "kind": "boundary",
+      "basis": "MX-CFDI-NESTED-ROUND: round2(round2(sub*16%)*2/3) at 14c/15c/16c",
+      "regional": true
+    },
+    "pfaeMoral16Inverse": {
+      "kind": "inverse",
+      "basis": "MX-CFDI-INV-PFAE-16: Exact nested-rounded reverse gross-up ceiling $953,333,333.33",
+      "regional": true
+    },
+    "pfaeMoral8Inverse": {
+      "kind": "inverse",
+      "basis": "MX-CFDI-INV-PFAE-8: Exact nested-rounded reverse gross-up ceiling $926,666,666.67",
+      "regional": true
+    }
+  }
+}

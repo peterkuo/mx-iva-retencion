@@ -451,3 +451,179 @@ test('target deposit ceiling and alternate regime are separate', () => {
     }
   }
 });
+
+test('three-way differential (>=2,000 cases): legacy baseline x calculator-kit engine x independent BigInt oracle', () => {
+  const legacy = createRequire(import.meta.url)('./calculator-kit/legacy-calc-baseline.cjs');
+  const MAX_SUB = 100_000_000_000n;
+  const divHalfUp = (num, den) => (num * 2n + den) / (2n * den);
+
+  function oracleForward(sub, { regime, clientType, ivaRate }) {
+    const isMoral = clientType === 'moral';
+    const ivaPct = BigInt(ivaRate);
+    const isrBps = isMoral ? (regime === 'resico' ? 125n : 1000n) : 0n;
+    const iva = divHalfUp(sub * ivaPct, 100n);
+    const gross = sub + iva;
+    const retIsr = isMoral ? divHalfUp(sub * isrBps, 10_000n) : 0n;
+    const retIva = isMoral ? divHalfUp(iva * 2n, 3n) : 0n;
+    const totalRet = retIsr + retIva;
+    return {
+      subtotalCents: Number(sub),
+      ivaCents: Number(iva),
+      grossTotalCents: Number(gross),
+      retIsrCents: Number(retIsr),
+      retIvaCents: Number(retIva),
+      totalRetentionsCents: Number(totalRet),
+      netDepositCents: Number(gross - totalRet),
+      ivaPayableSatCents: Number(iva - retIva)
+    };
+  }
+
+  function oracleReverse(target, opts) {
+    const maxNet = BigInt(oracleForward(MAX_SUB, opts).netDepositCents);
+    if (target > maxNet) return { error: 'cap', targetNetCents: Number(target), maxNetCents: Number(maxNet), exactMatch: false };
+    if (target === 0n) return { ...oracleForward(0n, opts), targetNetCents: 0, exactMatch: true, diffCents: 0 };
+    const isMoral = opts.clientType === 'moral';
+    const ivaPct = BigInt(opts.ivaRate);
+    const isrBps = isMoral ? (opts.regime === 'resico' ? 125n : 1000n) : 0n;
+    const slopeNum = 30000n + 300n * ivaPct - (isMoral ? 3n * isrBps + 200n * ivaPct : 0n);
+    let approx = divHalfUp(target * 30000n, slopeNum);
+    if (approx > MAX_SUB) approx = MAX_SUB;
+    const lo = approx > 5n ? approx - 5n : 0n;
+    const hi = approx + 5n < MAX_SUB ? approx + 5n : MAX_SUB;
+    let best = null, bestAbs = null;
+    for (let s = lo; s <= hi; s++) {
+      const f = oracleForward(s, opts);
+      const d = BigInt(f.netDepositCents) - target;
+      const ad = d < 0n ? -d : d;
+      if (best === null || ad < bestAbs || (ad === bestAbs && d >= 0n && BigInt(best.netDepositCents) < target)) {
+        best = f; bestAbs = ad;
+      }
+    }
+    return { ...best, targetNetCents: Number(target), exactMatch: bestAbs === 0n, diffCents: best.netDepositCents - Number(target) };
+  }
+
+  let seed = 20270101 >>> 0;
+  const nextRand = () => {
+    seed = (seed + 0x6D2B79F5) >>> 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return (t ^ (t >>> 14)) >>> 0;
+  };
+  const combos = [];
+  for (const regime of ['pfae', 'resico'])
+    for (const clientType of ['moral', 'fisica'])
+      for (const ivaRate of [16, 8])
+        combos.push({ regime, clientType, ivaRate });
+
+  const cases = [];
+  // Representative & boundary & nested-rounding edge values
+  const edgeAmounts = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 14, 15, 16, 25, 50, 99, 100, 101, 333, 999, 1000,
+    500_000, 1_000_000, 2_500_000, 5_000_000, 10_000_000, 92_666_666_666, 92_666_666_667, 92_666_666_668,
+    95_333_333_332, 95_333_333_333, 95_333_333_334, 99_999_999_999, 100_000_000_000];
+  for (const opts of combos) {
+    for (const amt of edgeAmounts) {
+      cases.push({ direction: 'subtotal', amountCents: amt, ...opts });
+      cases.push({ direction: 'net', amountCents: amt, ...opts });
+    }
+  }
+  // Fixed-seed random legal values across all 8 combos (1,500 random cases)
+  for (let i = 0; i < 1500; i++) {
+    const opts = combos[nextRand() % combos.length];
+    const dir = (nextRand() & 1) === 0 ? 'subtotal' : 'net';
+    const hi = nextRand() % 23;
+    const lo = nextRand();
+    const amt = Number(((BigInt(hi) << 32n) | BigInt(lo)) % (MAX_SUB + 1n));
+    cases.push({ direction: dir, amountCents: amt, ...opts });
+  }
+  assert.ok(cases.length >= 2000, 'Expected >= 2000 differential cases, got ' + cases.length);
+
+  for (const c of cases) {
+    const leg = legacy.evaluateCfdi(c);
+    const cur = calc.evaluateCfdi(c);
+    assert.deepEqual(cur, leg, 'Legacy vs kit drift on ' + JSON.stringify(c));
+    const exp = c.direction === 'net'
+      ? oracleReverse(BigInt(c.amountCents), c)
+      : { ...oracleForward(BigInt(c.amountCents), c), targetNetCents: null, exactMatch: true, diffCents: 0 };
+    if (exp.error) {
+      assert.equal(cur.result.error, 'cap');
+      assert.equal(cur.result.maxNetCents, exp.maxNetCents);
+    } else {
+      for (const [k, v] of Object.entries(exp)) {
+        assert.equal(cur.result[k], v, `Oracle mismatch ${k} on ${JSON.stringify(c)}`);
+      }
+      // Property invariants
+      assert.equal(cur.result.subtotalCents + cur.result.ivaCents, cur.result.grossTotalCents);
+      assert.equal(cur.result.grossTotalCents - cur.result.retIsrCents - cur.result.retIvaCents, cur.result.netDepositCents);
+      assert.equal(cur.result.ivaPayableSatCents, cur.result.ivaCents - cur.result.retIvaCents);
+      if (c.direction === 'net') assert.ok(Math.abs(cur.result.diffCents) <= 1);
+    }
+  }
+});
+
+test('migration, corrupt-storage resilience, and bidirectional rollback drill on state.v1', () => {
+  const key = 'mx-iva-retencion.state.v1';
+  const v2Key = 'mx-iva-retencion.state.v2';
+  const map = new Map();
+  const storage = {
+    getItem: k => (map.has(k) ? map.get(k) : null),
+    setItem: (k, v) => map.set(String(k), String(v)),
+    removeItem: k => map.delete(k)
+  };
+  const v1Initial = { schemaVersion: 1, amountCents: 2_500_000, direction: 'net', regime: 'resico', clientType: 'moral', ivaRate: 8, concept: 'Consultoría' };
+  storage.setItem(key, JSON.stringify(v1Initial));
+  const upgrade = s => ({ ...calc.normalizeConfig(s), schemaVersion: 2 });
+  const downgrade = s => ({ ...calc.normalizeConfig(s), schemaVersion: 1 });
+
+  // Upgrade v1 -> v2 (preserving v1 key intact)
+  const v2 = upgrade(JSON.parse(storage.getItem(key)));
+  storage.setItem(v2Key, JSON.stringify(v2));
+  assert.deepEqual(JSON.parse(storage.getItem(key)), v1Initial);
+
+  // Edit in v2 & project losslessly back to v1
+  const v2Edited = upgrade({ ...v2, amountCents: 5_000_000, concept: 'Diseño UI' });
+  storage.setItem(v2Key, JSON.stringify(v2Edited));
+  storage.setItem(key, JSON.stringify(downgrade(v2Edited)));
+
+  // Simulate rollback to v1 & add/edit data
+  storage.removeItem(v2Key);
+  const v1Rolled = JSON.parse(storage.getItem(key));
+  assert.equal(v1Rolled.amountCents, 5_000_000);
+  assert.equal(v1Rolled.regime, 'resico');
+  assert.equal(v1Rolled.ivaRate, 8);
+  assert.equal(v1Rolled.concept, 'Diseño UI');
+
+  const v1AfterEdit = downgrade({ ...v1Rolled, clientType: 'fisica', amountCents: 7_500_000 });
+  storage.setItem(key, JSON.stringify(v1AfterEdit));
+
+  // Re-upgrade to v2 verifies zero data loss
+  const v2Re = upgrade(JSON.parse(storage.getItem(key)));
+  assert.equal(v2Re.clientType, 'fisica');
+  assert.equal(v2Re.amountCents, 7_500_000);
+  assert.equal(v2Re.concept, 'Diseño UI');
+
+  // Corrupt payload safely falls back via normalizeConfig
+  const recovered = calc.normalizeConfig(JSON.parse('{"amountCents": -999, "ivaRate": 99}'));
+  assert.equal(recovered.amountCents, 0);
+  assert.equal(recovered.ivaRate, 16);
+});
+
+test('mutation check catches flat-vs-nested IVA retention rounding and cap boundary faults', () => {
+  const flat15 = Math.round((15 * 16 * 2) / 300);
+  const nested15 = calc.computeForward(15, { regime: 'pfae', clientType: 'moral', ivaRate: 16 }).retIvaCents;
+  assert.notEqual(flat15, nested15, 'Mutation flat-vs-nested rounding must be distinguishable at 15c');
+  assert.equal(nested15, 1);
+
+  const atCap = calc.computeReverseFromNet(95_333_333_333, { regime: 'pfae', clientType: 'moral', ivaRate: 16 });
+  const overCap = calc.computeReverseFromNet(95_333_333_334, { regime: 'pfae', clientType: 'moral', ivaRate: 16 });
+  assert.equal(atCap.error, undefined);
+  assert.equal(overCap.error, 'cap');
+});
+
+test('locale switch preserves exact numeric calculation outputs', () => {
+  const baseCfg = { amountCents: 1_234_567, direction: 'subtotal', regime: 'pfae', clientType: 'moral', ivaRate: 16 };
+  const before = calc.evaluateCfdi(baseCfg).result;
+  assert.equal(detectLanguage(['es-MX']), 'es');
+  assert.equal(detectLanguage(['en-US']), 'en');
+  const after = calc.evaluateCfdi(baseCfg).result;
+  assert.deepEqual(after, before);
+});

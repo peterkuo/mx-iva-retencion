@@ -1,24 +1,38 @@
 'use strict';
 
-// Mexico Freelancer CFDI 4.0 IVA & Retenciones calculation engine (Persona Física -> Persona Moral).
-// Pure integer-centavo arithmetic (1 MXN = 100 centavos) for zero-drift conservation.
+// Thin calculator-kit adapter for Mexico Freelancer CFDI 4.0 IVA & Retenciones.
+// Single source of truth: tools/calculator-kit/descriptor.json -> calc-descriptor.js + calc-kit.js.
 // Legal basis: LIVA Art. 1-A fracc. II inc. a) & Art. 3 RLIVA (2/3 IVA retention),
 // LISR Art. 106 (PFAE 10% ISR retention), LISR Art. 113-J (RESICO 1.25% ISR retention),
 // and Decreto de Estímulos Fiscales Región Fronteriza Norte/Sur (8% IVA).
 
+const _CK = typeof module !== 'undefined' && module.exports
+  ? require('./calc-kit.js')
+  : globalThis.CalculatorKit;
+const _DESC = typeof module !== 'undefined' && module.exports
+  ? require('./calc-descriptor.js')
+  : globalThis.CalculatorDescriptor;
+
+if (!_CK || !_DESC) {
+  throw new Error('mx-iva-retencion: calc-kit.js and calc-descriptor.js must be loaded before calc.js');
+}
+
+const _engine = _CK.createCalculatorEngine(_DESC);
+const _params = _DESC.params.mx2026;
+
 const LAW_META = Object.freeze({
-  region: 'MX',
-  taxYear: '2025-2026',
-  effectiveFrom: '2025-01-01',
-  reviewDue: '2027-01-01',
-  authority: 'SAT (Servicio de Administración Tributaria)',
-  officialUrl: 'https://www.sat.gob.mx/'
+  region: _DESC.LAW_META.region,
+  taxYear: _DESC.LAW_META.taxYear,
+  effectiveFrom: _DESC.LAW_META.effectiveFrom,
+  reviewDue: _DESC.LAW_META.reviewDue,
+  authority: _DESC.LAW_META.authority,
+  officialUrl: _DESC.LAW_META.officialUrl
 });
 
-const MAX_CENTAVOS = 100_000_000_000; // 1,000,000,000.00 MXN
+const MAX_CENTAVOS = Number(_params.maxSubtotalCents); // 1,000,000,000.00 MXN
 const REGIMES = Object.freeze({
-  pfae: Object.freeze({ id: 'pfae', isrBps: 1000 }),   // 10.00%
-  resico: Object.freeze({ id: 'resico', isrBps: 125 }) // 1.25%
+  pfae: Object.freeze({ id: 'pfae', isrBps: Number(_params.regimes.pfae.isrBps) }),
+  resico: Object.freeze({ id: 'resico', isrBps: Number(_params.regimes.resico.isrBps) })
 });
 const IVA_RATES = Object.freeze([16, 8]);
 
@@ -65,38 +79,49 @@ function normalizeConfig(input = {}) {
   return { amountCents, direction, regime, clientType, ivaRate, concept };
 }
 
+function lookupMaxNetCents(regime, clientType, ivaRate) {
+  const key = clientType === 'fisica'
+    ? `fisica_${ivaRate}`
+    : `${regime}_moral_${ivaRate}`;
+  return Number(_params.maxNet[key]);
+}
+
+function formatEngineOutputs(o, { regime, clientType, ivaRate }) {
+  const isMoral = clientType === 'moral';
+  return {
+    regime,
+    clientType,
+    ivaRate,
+    isrRatePct: Number(o.isrBps) / 100,
+    retIvaRatePct: isMoral ? +(ivaRate * (2 / 3)).toFixed(4) : 0,
+    subtotalCents: Number(o.subtotalCents),
+    ivaCents: Number(o.ivaCents),
+    grossTotalCents: Number(o.grossTotalCents),
+    retIsrCents: Number(o.retIsrCents),
+    retIvaCents: Number(o.retIvaCents),
+    totalRetentionsCents: Number(o.totalRetentionsCents),
+    netDepositCents: Number(o.netDepositCents),
+    ivaPayableSatCents: Number(o.ivaPayableSatCents)
+  };
+}
+
 function computeForward(subtotalCentsInput, options = {}) {
   const subtotalCents = clampCentavos(subtotalCentsInput, 0);
   const regime = options.regime === 'resico' ? 'resico' : 'pfae';
   const clientType = options.clientType === 'fisica' ? 'fisica' : 'moral';
   const ivaRate = Number(options.ivaRate) === 8 ? 8 : 16;
-  const isMoral = clientType === 'moral';
 
-  const ivaCents = Math.round((subtotalCents * ivaRate) / 100);
-  const grossTotalCents = subtotalCents + ivaCents;
-
-  const isrBps = isMoral ? REGIMES[regime].isrBps : 0;
-  const retIsrCents = isMoral ? Math.round((subtotalCents * isrBps) / 10_000) : 0;
-  const retIvaCents = isMoral ? Math.round((ivaCents * 2) / 3) : 0;
-  const totalRetentionsCents = retIsrCents + retIvaCents;
-  const netDepositCents = grossTotalCents - totalRetentionsCents;
-  const ivaPayableSatCents = ivaCents - retIvaCents;
-
-  return {
+  const evalRes = _engine.evaluate({
+    amountCents: String(subtotalCents),
+    direction: 'subtotal',
     regime,
     clientType,
-    ivaRate,
-    isrRatePct: isrBps / 100,
-    retIvaRatePct: isMoral ? +(ivaRate * (2 / 3)).toFixed(4) : 0,
-    subtotalCents,
-    ivaCents,
-    grossTotalCents,
-    retIsrCents,
-    retIvaCents,
-    totalRetentionsCents,
-    netDepositCents,
-    ivaPayableSatCents
-  };
+    ivaRate: String(ivaRate)
+  });
+  if (!evalRes.actionsAllowed || !evalRes.snapshot) {
+    throw new Error(`mx-iva-retencion engine error: ${evalRes.reason || evalRes.status}`);
+  }
+  return formatEngineOutputs(evalRes.snapshot.outputs, { regime, clientType, ivaRate });
 }
 
 function computeReverseFromNet(targetNetCentsInput, options = {}) {
@@ -104,48 +129,28 @@ function computeReverseFromNet(targetNetCentsInput, options = {}) {
   const regime = options.regime === 'resico' ? 'resico' : 'pfae';
   const clientType = options.clientType === 'fisica' ? 'fisica' : 'moral';
   const ivaRate = Number(options.ivaRate) === 8 ? 8 : 16;
-  const isMoral = clientType === 'moral';
 
-  const maxNetCents = computeForward(MAX_CENTAVOS, options).netDepositCents;
-  if (targetNetCents > maxNetCents) return {error:'cap', targetNetCents, maxNetCents, exactMatch:false};
-  if (targetNetCents === 0) {
-    return {
-      ...computeForward(0, { regime, clientType, ivaRate }),
-      targetNetCents: 0,
-      exactMatch: true,
-      diffCents: 0
-    };
-  }
-
-  const ivaRatio = ivaRate / 100;
-  const isrRatio = isMoral ? REGIMES[regime].isrBps / 10_000 : 0;
-  const retIvaRatio = isMoral ? ivaRatio * (2 / 3) : 0;
-  const netMultiplier = 1 + ivaRatio - isrRatio - retIvaRatio;
-
-  const approxSub = clampCentavos(Math.round(targetNetCents / netMultiplier), MAX_CENTAVOS);
-  let best = null;
-  let bestAbsDiff = Infinity;
-
-  const lo = Math.max(0, approxSub - 5);
-  const hi = Math.min(MAX_CENTAVOS, approxSub + 5);
-  for (let sub = lo; sub <= hi; sub++) {
-    const candidate = computeForward(sub, { regime, clientType, ivaRate });
-    const diff = candidate.netDepositCents - targetNetCents;
-    const absDiff = Math.abs(diff);
-    if (
-      absDiff < bestAbsDiff ||
-      (absDiff === bestAbsDiff && best && diff >= 0 && best.netDepositCents < targetNetCents)
-    ) {
-      bestAbsDiff = absDiff;
-      best = candidate;
+  const evalRes = _engine.evaluate({
+    amountCents: String(targetNetCents),
+    direction: 'net',
+    regime,
+    clientType,
+    ivaRate: String(ivaRate)
+  });
+  if (!evalRes.actionsAllowed || !evalRes.snapshot) {
+    if (evalRes.status === 'outOfRange') {
+      const maxNetCents = lookupMaxNetCents(regime, clientType, ivaRate);
+      return { error: 'cap', targetNetCents, maxNetCents, exactMatch: false };
     }
+    throw new Error(`mx-iva-retencion engine error: ${evalRes.reason || evalRes.status}`);
   }
 
+  const o = evalRes.snapshot.outputs;
   return {
-    ...best,
+    ...formatEngineOutputs(o, { regime, clientType, ivaRate }),
     targetNetCents,
-    exactMatch: bestAbsDiff === 0,
-    diffCents: best.netDepositCents - targetNetCents
+    exactMatch: Boolean(o.exactMatch),
+    diffCents: Number(o.diffCents)
   };
 }
 
@@ -160,7 +165,7 @@ function evaluateCfdi(input = {}) {
         diffCents: 0
       };
 
-  if (active.error) return {config, result:active, comparison:null};
+  if (active.error) return { config, result: active, comparison: null };
   const altRegime = config.regime === 'pfae' ? 'resico' : 'pfae';
   const comparison = config.direction === 'net'
     ? computeReverseFromNet(config.amountCents, { ...config, regime: altRegime })

@@ -3,9 +3,26 @@
 ## 發布狀態與歸類（重要）
 
 - **地區分類**：**(A) 類硬法規／硬格式地區限定 App**，ISO 3166-1 alpha-2 `data-region="MX"`（Mexico）。
-- **目前版本**：`v001 · Beta`（`version.js = 'v001'`）。
-- **目前狀態**：**已完成首發開發、硬防線全綠與獨立評審團 2.1 驗收並本機提交，待 GH 發布員統一建倉、推送、啟用 Pages 與投遞 `directory-queue`（R181 單線解耦）。**
+- **目前版本**：`v003 · Beta`（`version.js = 'v003'`，已完成 A 軌 `calculator-kit` 同位取代）。
+- **目前狀態**：已完成 `calculator-kit` 換代、2,000+ 組三方對拍、硬防線全綠、雙端截圖自評（93/100，0 P0/P1），已提交並推送至 `origin/main`，並透過 `publish-app.mjs --sync --queue` 投遞 `directory-queue`。
 - **公開目錄（`webApps`）18 語系名稱**：已填妥於 `tools/directory-names.json`。
+
+## A 軌 `calculator-kit` 同位取代紀錄（2027-01-01，v003）
+
+- **R0 雙核確認**：`node tools/check-law-spec.mjs mx-iva-retencion --require-r0-verified` → `R0-VERIFIED`（2 筆官方來源、5 筆獨立抽檢、2 筆日誌）。
+- **基準封存**：原 `calc.js` 封存於 `tools/calculator-kit/legacy-calc-baseline.cjs`（原 `HEAD = 3460f86`、`v002`）。
+- **Parity Matrix（零功能閹割）**：
+  - `preserved`：正算（`Subtotal → Net`）、反推（`Target net → Subtotal` ±1 centavo 揭露 `#roundingNote`）、PFAE 10% / RESICO 1.25% ISR、2/3 IVA 預扣與剩餘 1/3 SAT 說明、Persona Física 0% 預扣、8% 邊境區 IVA、10 億 MXN 小計上限與分稅制獨立反推上限阻斷、備註與列印日期、快選／±1k／範例／重設／復原 Toast、手機黏貼摘要與雙分頁、桌機雙欄、`[es, en]` 雙語與 `?` 彈窗配置、雙快取 `sw.js`、`offline.html`、`history/`、GoatCounter `/mx-iva-retencion/`、`mx-iva-retencion.state.v1` 與 `language` 儲存鍵。
+  - `improved`：`calc.js` 改為 `CalculatorKit.createCalculatorEngine(CalculatorDescriptor)`（233 節點純 BigInt DAG、`calc-kit.js` + `calc-descriptor.js` + 雜湊鎖檔 `calculator-kit.lock.json`），零手寫公式重複；將 `[hidden] { display: none !important; }` 移出 `@media screen` 以消除既有 `css-print-hidden-guard` WARN（R202）；`.toast-undo` 最小高度提升至 `44px`。
+- **驗收實測結果**：
+  - `node tools/prepare-preview.mjs`：`Preview v003`
+  - `node --test tools/verify.mjs`：`25/25 pass`（含 ≥2,000 組三方對拍零差異、性質守恆、`state.v1 ↔ v2` 雙向回退演練、巢狀四捨五入與上限突變測試、語系數值不變性）
+  - `node tools/verify-calc-app.mjs mx-iva-retencion --require-law-spec --smoke`：`ok: true`，12 組獨立 Oracle、6 項 R230 探針、`check-browser-policy` PASS、`stability-lint --strict` `0 error(s), 0 warn(s), 2 info`、`stability-smoke` `8/8 gates`
+  - 雙端截圖自評（評審團 2.1）：**`93 / 100`（0 P0 / 0 P1）**——桌機 `1280×800` `shRatio=1.00`、手機 `390×844` 頂列 `44px`、`tinyButtons=[]`、R202 列印 `[hidden]` 全隱、R203 最短路徑（RESICO 切換／反推 `$10,000 → $10,489.51`／超限阻斷與復原）全綠、`file://offline.html` 正常顯示 `v003`。
+- **待後續可選打磨（P2，未阻擋發布）**：`.currency-wrap input` 在桌機與手機有既有內外雙層邊框，可於下次 UI 打磨合併移除；另 `LAW_META.reviewDue = '2027-01-01'` 依規定不因換代自動順延，進入 UTC 2027-01-01 後將顯示低調黃條提示核對 2027 SAT 新公告。
+- **跨專案共通母版缺口回報（供 `webapp-kit` 維護者評估；本案未註冊 `audit.mjs`，故不代投他案 slug）**：
+  1. `compile.mjs` 生成之 `r230Probes.inverses` 直接以 `String(target)` 傳入 `engine.evaluate()`，若 `format.moneyDigits > 0` 且輸入欄位為 `type: "money"` 會發生 100× 尺度錯位（本案採 `type: "integer"` centavos + `format.moneyDigits: 2` 正確迴避）。
+  2. `solve.monotoneLinear` 僅支援單層線性四捨五入項，不支援巢狀四捨五入（如本案 `round2(round2(sub*16%)*2/3)` 與單層式在 0..200k 區間差 64,001 筆）；本案採 9 候選平衡二元樹純 BigInt DAG 達成 100% 精確解。
 
 ## 驗收紀錄（2026-12-28）
 

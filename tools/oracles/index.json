@@ -1,0 +1,582 @@
+{
+  "schemaVersion": "1.0.0",
+  "appId": "mx-iva-retencion",
+  "cases": [
+    {
+      "id": "MX-LAW-01-PFAE-MORAL-16-10K",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "mx-sat-2025-2026",
+      "sourceRefs": [
+        "S1: SAT IVA 16%",
+        "S2: LIVA Art. 1-A & LISR Art. 106",
+        "docs/LAW-SPEC.md Case 1"
+      ],
+      "input": {
+        "amountCents": "1000000",
+        "direction": "subtotal",
+        "regime": "pfae",
+        "clientType": "moral",
+        "ivaRate": "16"
+      },
+      "expected": {
+        "subtotalCents": "1000000",
+        "ivaCents": "160000",
+        "grossTotalCents": "1160000",
+        "retIsrCents": "100000",
+        "retIvaCents": "106667",
+        "totalRetentionsCents": "206667",
+        "netDepositCents": "953333",
+        "ivaPayableSatCents": "53333",
+        "isrBps": "1000",
+        "exactMatch": true
+      },
+      "derivation": [
+        "IVA = round2(10000.00 * 16%) = 1600.00 (160000c); Gross = 11600.00",
+        "Ret ISR = round2(10000.00 * 10%) = 1000.00 (100000c)",
+        "Ret IVA = round2(1600.00 * 2/3) = 1066.67 (106667c)",
+        "Net = 11600.00 - 1000.00 - 1066.67 = 9533.33 (953333c)"
+      ]
+    },
+    {
+      "id": "MX-LAW-02-PFAE-MORAL-8-10K",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "mx-sat-2025-2026",
+      "sourceRefs": [
+        "S1: SAT ZLFN/ZLFS 8% IVA",
+        "S2: LIVA Art. 1-A & LISR Art. 106",
+        "docs/LAW-SPEC.md Case 2"
+      ],
+      "input": {
+        "amountCents": "1000000",
+        "direction": "subtotal",
+        "regime": "pfae",
+        "clientType": "moral",
+        "ivaRate": "8"
+      },
+      "expected": {
+        "subtotalCents": "1000000",
+        "ivaCents": "80000",
+        "grossTotalCents": "1080000",
+        "retIsrCents": "100000",
+        "retIvaCents": "53333",
+        "totalRetentionsCents": "153333",
+        "netDepositCents": "926667",
+        "ivaPayableSatCents": "26667",
+        "isrBps": "1000",
+        "exactMatch": true
+      },
+      "derivation": [
+        "IVA = round2(10000.00 * 8%) = 800.00 (80000c); Gross = 10800.00",
+        "Ret ISR = round2(10000.00 * 10%) = 1000.00 (100000c)",
+        "Ret IVA = round2(800.00 * 2/3) = 533.33 (53333c)",
+        "Net = 10800.00 - 1000.00 - 533.33 = 9266.67 (926667c)"
+      ]
+    },
+    {
+      "id": "MX-LAW-03-RESICO-MORAL-16-10K",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "mx-sat-2025-2026",
+      "sourceRefs": [
+        "S2: LIVA Art. 1-A & LISR Art. 113-J",
+        "docs/LAW-SPEC.md Case 3"
+      ],
+      "input": {
+        "amountCents": "1000000",
+        "direction": "subtotal",
+        "regime": "resico",
+        "clientType": "moral",
+        "ivaRate": "16"
+      },
+      "expected": {
+        "subtotalCents": "1000000",
+        "ivaCents": "160000",
+        "grossTotalCents": "1160000",
+        "retIsrCents": "12500",
+        "retIvaCents": "106667",
+        "totalRetentionsCents": "119167",
+        "netDepositCents": "1040833",
+        "ivaPayableSatCents": "53333",
+        "isrBps": "125",
+        "exactMatch": true
+      },
+      "derivation": [
+        "IVA = 1600.00 (160000c); Gross = 11600.00",
+        "Ret ISR (RESICO) = round2(10000.00 * 1.25%) = 125.00 (12500c)",
+        "Ret IVA = round2(1600.00 * 2/3) = 1066.67 (106667c)",
+        "Net = 11600.00 - 125.00 - 1066.67 = 10408.33 (1040833c)"
+      ]
+    },
+    {
+      "id": "MX-LAW-04-FISICA-16-10K",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "mx-sat-2025-2026",
+      "sourceRefs": [
+        "S1: SAT IVA 16%",
+        "docs/LAW-SPEC.md Case 4"
+      ],
+      "input": {
+        "amountCents": "1000000",
+        "direction": "subtotal",
+        "regime": "pfae",
+        "clientType": "fisica",
+        "ivaRate": "16"
+      },
+      "expected": {
+        "subtotalCents": "1000000",
+        "ivaCents": "160000",
+        "grossTotalCents": "1160000",
+        "retIsrCents": "0",
+        "retIvaCents": "0",
+        "totalRetentionsCents": "0",
+        "netDepositCents": "1160000",
+        "ivaPayableSatCents": "160000",
+        "isrBps": "0",
+        "exactMatch": true
+      },
+      "derivation": [
+        "Persona Física receptor carries 0% ISR and 0% IVA retention",
+        "IVA = 1600.00; Net = 10000.00 + 1600.00 = 11600.00 (1160000c)"
+      ]
+    },
+    {
+      "id": "MX-LAW-05-RESICO-MORAL-8-10K",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "mx-sat-2025-2026",
+      "sourceRefs": [
+        "S1: SAT ZLFN/ZLFS 8% IVA",
+        "S2: LISR Art. 113-J",
+        "docs/LAW-SPEC.md Case 5"
+      ],
+      "input": {
+        "amountCents": "1000000",
+        "direction": "subtotal",
+        "regime": "resico",
+        "clientType": "moral",
+        "ivaRate": "8"
+      },
+      "expected": {
+        "subtotalCents": "1000000",
+        "ivaCents": "80000",
+        "grossTotalCents": "1080000",
+        "retIsrCents": "12500",
+        "retIvaCents": "53333",
+        "totalRetentionsCents": "65833",
+        "netDepositCents": "1014167",
+        "ivaPayableSatCents": "26667",
+        "isrBps": "125",
+        "exactMatch": true
+      },
+      "derivation": [
+        "IVA = 800.00 (80000c); Gross = 10800.00",
+        "Ret ISR = 125.00 (12500c); Ret IVA = round2(800.00 * 2/3) = 533.33 (53333c)",
+        "Net = 10800.00 - 125.00 - 533.33 = 10141.67 (1014167c)"
+      ]
+    },
+    {
+      "id": "MX-REV-PFAE-MORAL-16-10K",
+      "kind": "inverse",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "mx-sat-2025-2026",
+      "sourceRefs": [
+        "S1: SAT IVA 16%",
+        "S2: LIVA Art. 1-A & LISR Art. 106"
+      ],
+      "input": {
+        "amountCents": "1000000",
+        "direction": "net",
+        "regime": "pfae",
+        "clientType": "moral",
+        "ivaRate": "16"
+      },
+      "expected": {
+        "subtotalCents": "1048951",
+        "ivaCents": "167832",
+        "retIsrCents": "104895",
+        "retIvaCents": "111888",
+        "netDepositCents": "1000000",
+        "diffCents": "0",
+        "exactMatch": true
+      },
+      "derivation": [
+        "1048951 * 16% = 167832.16 -> 167832; retIsr = 104895.1 -> 104895",
+        "retIva = 167832 * 2/3 = 111888 exact",
+        "net = 1048951 + 167832 - 104895 - 111888 = 1000000 exact"
+      ]
+    },
+    {
+      "id": "MX-REV-RESICO-MORAL-16-10K",
+      "kind": "inverse",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "mx-sat-2025-2026",
+      "sourceRefs": [
+        "S2: LIVA Art. 1-A & LISR Art. 113-J"
+      ],
+      "input": {
+        "amountCents": "1000000",
+        "direction": "net",
+        "regime": "resico",
+        "clientType": "moral",
+        "ivaRate": "16"
+      },
+      "expected": {
+        "subtotalCents": "960769",
+        "ivaCents": "153723",
+        "retIsrCents": "12010",
+        "retIvaCents": "102482",
+        "netDepositCents": "1000000",
+        "diffCents": "0",
+        "exactMatch": true
+      },
+      "derivation": [
+        "Target net = 1,000,000c under RESICO (1.25% ISR, 16% IVA, 2/3 IVA retention)",
+        "Approx sub = round(1000000 * 30000 / 31225) = 960769",
+        "Verify candidate 960769 gives exact netDepositCents within 1 centavo with prefer-above tie-break"
+      ]
+    },
+    {
+      "id": "MX-REV-PFAE-MORAL-16-MAX",
+      "kind": "boundary",
+      "origin": "historical-regression",
+      "ruleVersion": "mx-sat-2025-2026",
+      "sourceRefs": [
+        "mx-iva-retencion/tools/verify.mjs v002"
+      ],
+      "input": {
+        "amountCents": "95333333333",
+        "direction": "net",
+        "regime": "pfae",
+        "clientType": "moral",
+        "ivaRate": "16"
+      },
+      "expected": {
+        "subtotalCents": "100000000000",
+        "ivaCents": "16000000000",
+        "retIsrCents": "10000000000",
+        "retIvaCents": "10666666667",
+        "netDepositCents": "95333333333",
+        "exactMatch": true
+      },
+      "derivation": [
+        "At max subtotal 100,000,000,000c: IVA=16,000,000,000, retIsr=10,000,000,000, retIva=round(32,000,000,000/3)=10,666,666,667",
+        "maxNet = 116,000,000,000 - 20,666,666,667 = 95,333,333,333c ($953,333,333.33 MXN)"
+      ]
+    },
+    {
+      "id": "MX-REV-PFAE-MORAL-8-MAX",
+      "kind": "boundary",
+      "origin": "historical-regression",
+      "ruleVersion": "mx-sat-2025-2026",
+      "sourceRefs": [
+        "mx-iva-retencion/tools/verify.mjs v002"
+      ],
+      "input": {
+        "amountCents": "92666666667",
+        "direction": "net",
+        "regime": "pfae",
+        "clientType": "moral",
+        "ivaRate": "8"
+      },
+      "expected": {
+        "subtotalCents": "100000000000",
+        "ivaCents": "8000000000",
+        "retIsrCents": "10000000000",
+        "retIvaCents": "5333333333",
+        "netDepositCents": "92666666667",
+        "exactMatch": true
+      },
+      "derivation": [
+        "At max subtotal 100,000,000,000c (8% border IVA): IVA=8,000,000,000, retIsr=10,000,000,000, retIva=round(16,000,000,000/3)=5,333,333,333",
+        "maxNet = 108,000,000,000 - 15,333,333,333 = 92,666,666,667c ($926,666,666.67 MXN)"
+      ]
+    },
+    {
+      "id": "MX-NESTED-ROUNDING-15C",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "mx-sat-2025-2026",
+      "sourceRefs": [
+        "docs/LAW-SPEC.md Section 3.3 nested round2(ivaMxn * 2/3)"
+      ],
+      "input": {
+        "amountCents": "15",
+        "direction": "subtotal",
+        "regime": "pfae",
+        "clientType": "moral",
+        "ivaRate": "16"
+      },
+      "expected": {
+        "subtotalCents": "15",
+        "ivaCents": "2",
+        "grossTotalCents": "17",
+        "retIsrCents": "2",
+        "retIvaCents": "1",
+        "totalRetentionsCents": "3",
+        "netDepositCents": "14"
+      },
+      "derivation": [
+        "iva = round(15 * 16 / 100) = round(2.40) = 2c",
+        "retIva (nested per LAW-SPEC) = round(2 * 2 / 3) = round(1.333) = 1c (flat 15*32/300=1.6 would wrongly give 2c)",
+        "retIsr = round(15 * 1000 / 10000) = round(1.5) = 2c (HALF_UP)",
+        "net = 15 + 2 - 2 - 1 = 14c"
+      ]
+    },
+    {
+      "id": "MX-ZERO-SUBTOTAL",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "mx-sat-2025-2026",
+      "sourceRefs": [
+        "docs/LAW-SPEC.md Section 3.1 subtotalMxn >= 0"
+      ],
+      "input": {
+        "amountCents": "0",
+        "direction": "subtotal",
+        "regime": "pfae",
+        "clientType": "moral",
+        "ivaRate": "16"
+      },
+      "expected": {
+        "subtotalCents": "0",
+        "ivaCents": "0",
+        "grossTotalCents": "0",
+        "retIsrCents": "0",
+        "retIvaCents": "0",
+        "totalRetentionsCents": "0",
+        "netDepositCents": "0",
+        "exactMatch": true
+      },
+      "derivation": [
+        "0 * any rate = 0; net = 0 exact"
+      ]
+    },
+    {
+      "id": "MX-FISICA-8-10K",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "mx-sat-2025-2026",
+      "sourceRefs": [
+        "S1: SAT ZLFN/ZLFS 8% IVA"
+      ],
+      "input": {
+        "amountCents": "1000000",
+        "direction": "subtotal",
+        "regime": "resico",
+        "clientType": "fisica",
+        "ivaRate": "8"
+      },
+      "expected": {
+        "subtotalCents": "1000000",
+        "ivaCents": "80000",
+        "grossTotalCents": "1080000",
+        "retIsrCents": "0",
+        "retIvaCents": "0",
+        "netDepositCents": "1080000",
+        "ivaPayableSatCents": "80000"
+      },
+      "derivation": [
+        "Persona Física 8% border: no retentions; net = 10000.00 + 800.00 = 10800.00"
+      ]
+    }
+  ],
+  "r230Probes": {
+    "amount": {
+      "basis": "MX-CFDI-AMOUNT-001: Non-negative MXN up to 1,000,000,000.00 with 2 decimal places (centavos)",
+      "digits": 2,
+      "decimal": ".",
+      "signed": false,
+      "empty": null,
+      "zero": 0,
+      "max": "100000000000",
+      "grouped": [
+        "10,000.00",
+        1000000
+      ],
+      "extra": [
+        [
+          "123.456",
+          null
+        ],
+        [
+          "1,23",
+          null
+        ],
+        [
+          "１００",
+          10000
+        ],
+        [
+          "-500",
+          null
+        ],
+        [
+          "1000000000.01",
+          null
+        ],
+        [
+          "9007199254740992",
+          null
+        ]
+      ]
+    },
+    "fields": {
+      "amountField": {
+        "basis": "MX-CFDI-FIELD-001: Invalid centavo input retracts net deposit and recovers cleanly",
+        "field": "amountCents",
+        "outputId": "netDepositCents",
+        "valid": [
+          "1000000",
+          953333
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "-1",
+            null
+          ],
+          [
+            "100.5",
+            null
+          ],
+          [
+            "100000000001",
+            null
+          ],
+          [
+            "abc",
+            null
+          ],
+          [
+            "0",
+            0
+          ],
+          [
+            "1000000",
+            953333
+          ]
+        ]
+      }
+    },
+    "boundaries": {
+      "maxSubtotalBoundary": {
+        "basis": "MX-CFDI-CAP-1B: 1,000,000,000.00 MXN subtotal cap",
+        "field": "amountCents",
+        "outputId": "netDepositCents",
+        "before": [
+          "99999999999",
+          95333333332
+        ],
+        "at": [
+          "100000000000",
+          95333333333
+        ],
+        "after": [
+          "100000000001",
+          null
+        ]
+      },
+      "nestedRoundingBoundary": {
+        "basis": "MX-CFDI-NESTED-ROUND: round2(round2(sub*16%)*2/3) at 14c/15c/16c",
+        "field": "amountCents",
+        "outputId": "retIvaCents",
+        "before": [
+          "14",
+          1
+        ],
+        "at": [
+          "15",
+          1
+        ],
+        "after": [
+          "16",
+          2
+        ]
+      }
+    },
+    "inverses": {
+      "pfaeMoral16Inverse": {
+        "basis": "MX-CFDI-INV-PFAE-16: Exact nested-rounded reverse gross-up ceiling $953,333,333.33",
+        "targetField": "amountCents",
+        "solvedOutputId": "subtotalCents",
+        "forwardField": "amountCents",
+        "forwardOutputId": "netDepositCents",
+        "basePatch": {
+          "direction": "net",
+          "regime": "pfae",
+          "clientType": "moral",
+          "ivaRate": "16"
+        },
+        "forwardPatch": {
+          "direction": "subtotal",
+          "regime": "pfae",
+          "clientType": "moral",
+          "ivaRate": "16"
+        },
+        "min": 0,
+        "max": 95333333333,
+        "unit": 1,
+        "extreme": 100000000000,
+        "tolerance": 1,
+        "extra": [
+          1,
+          100,
+          1000000
+        ],
+        "answers": {
+          "0": 0,
+          "1": 1,
+          "100": 104,
+          "1000000": 1048951,
+          "95333333332": 99999999999,
+          "95333333333": 100000000000,
+          "95333333334": null,
+          "100000000000": null
+        }
+      },
+      "pfaeMoral8Inverse": {
+        "basis": "MX-CFDI-INV-PFAE-8: Exact nested-rounded reverse gross-up ceiling $926,666,666.67",
+        "targetField": "amountCents",
+        "solvedOutputId": "subtotalCents",
+        "forwardField": "amountCents",
+        "forwardOutputId": "netDepositCents",
+        "basePatch": {
+          "direction": "net",
+          "regime": "pfae",
+          "clientType": "moral",
+          "ivaRate": "8"
+        },
+        "forwardPatch": {
+          "direction": "subtotal",
+          "regime": "pfae",
+          "clientType": "moral",
+          "ivaRate": "8"
+        },
+        "min": 0,
+        "max": 92666666667,
+        "unit": 1,
+        "extreme": 100000000000,
+        "tolerance": 1,
+        "extra": [
+          1,
+          1000000
+        ],
+        "answers": {
+          "0": 0,
+          "1": 1,
+          "1000000": 1079137,
+          "92666666666": 99999999999,
+          "92666666667": 100000000000,
+          "92666666668": null,
+          "100000000000": null
+        }
+      }
+    }
+  }
+}

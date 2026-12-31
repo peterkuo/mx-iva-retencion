@@ -1,6 +1,6 @@
 # mx-iva-retencion 專案知識庫
 
-> 最後壓縮日期：2026-12-28
+> 最後壓縮日期：2027-01-01
 > 本檔為 `mx-iva-retencion` 專案專屬知識（純標準 Markdown、隨專案 Git 保存，換任何 AI 皆可無痛接手；壓縮後維持 ≤ 150 行）。完整規則見 `../webapp-kit/docs/KNOWLEDGE.md`。
 
 ## ⚠️ 待裁決衝突／待確認是否過時
@@ -43,7 +43,9 @@
 
 ## 📥 第四層：近期討論收件區（待壓縮）
 
-（已壓縮彙整至前三層）
+- `2027-01-01`｜A 軌 `calculator-kit` 同位取代完成（`v003`）｜以 `tools/calculator-kit/descriptor.json`（233 節點純 BigInt DAG）＋獨立 `tools/oracles/index.json`（12 案例＋6 項 R230 探針）產出 `calc-kit.js` / `calc-descriptor.js`；`calc.js` 轉為零公式薄適配層，保留 `mx-iva-retencion.state.v1` 與 `reviewDue: '2027-01-01'`。
+- `2027-01-01`｜踩坑：巢狀四捨五入不可用 `solve.monotoneLinear`｜墨西哥 2/3 IVA 預扣需依 `LAW-SPEC` 先算 `iva = round2(sub * rate)` 再算 `retIva = round2(iva * 2/3)`，若誤改單層 `round2(sub * rate * 2/300)` 在 0..200k 區間會產生 64,001 筆 1 centavo 偏差；解法是在 `descriptor.json` 以精確斜率 `netSlopeNum/30000` 展開 `[-4..+4]` 9 候選並以平衡二元樹挑選（深度 29 ≤ 32）。`[promote:family]`
+- `2027-01-01`｜踩坑：`compile.mjs` `r230Probes.inverses` 尺度假設｜`batch-probes.mjs` 以 `String(target)` 傳入欄位，當 `moneyDigits > 0` 若使用 `type: "money"` 會導致 100× 偏差；輸入欄位採 `type: "integer"`（centavos）搭配 `format.moneyDigits: 2` 可兼顧精確整數探針與 CSV 顯示。`[promote:family]`
 
 ## v002 反推
 
